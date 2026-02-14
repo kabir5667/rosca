@@ -1,0 +1,531 @@
+#pragma version 8
+txn ApplicationID
+int 0
+==
+bnz main_l32
+txn OnCompletion
+int OptIn
+==
+bnz main_l31
+txn OnCompletion
+int CloseOut
+==
+bnz main_l30
+txn OnCompletion
+int UpdateApplication
+==
+bnz main_l29
+txn OnCompletion
+int DeleteApplication
+==
+bnz main_l28
+txn OnCompletion
+int NoOp
+==
+bnz main_l7
+err
+main_l7:
+txna ApplicationArgs 0
+byte "start_circle"
+==
+bnz main_l27
+txna ApplicationArgs 0
+byte "make_payment"
+==
+bnz main_l26
+txna ApplicationArgs 0
+byte "distribute_payout"
+==
+bnz main_l25
+txna ApplicationArgs 0
+byte "advance_round"
+==
+bnz main_l20
+txna ApplicationArgs 0
+byte "mark_defaulter"
+==
+bnz main_l19
+txna ApplicationArgs 0
+byte "vote_remove"
+==
+bnz main_l18
+txna ApplicationArgs 0
+byte "request_refund"
+==
+bnz main_l17
+txna ApplicationArgs 0
+byte "emergency_pause"
+==
+bnz main_l16
+err
+main_l16:
+callsub iscreator_0
+assert
+byte "circle_active"
+int 2
+app_global_put
+int 1
+return
+main_l17:
+byte "circle_active"
+app_global_get
+int 2
+==
+assert
+txn Sender
+callsub ismember_1
+assert
+txn Sender
+byte "has_received"
+app_local_get
+int 0
+==
+assert
+txn Sender
+byte "total_paid"
+app_local_get
+int 0
+>
+assert
+itxn_begin
+int pay
+itxn_field TypeEnum
+txn Sender
+itxn_field Receiver
+txn Sender
+byte "total_paid"
+app_local_get
+itxn_field Amount
+int 0
+itxn_field Fee
+itxn_submit
+txn Sender
+byte "total_paid"
+int 0
+app_local_put
+int 1
+return
+main_l18:
+byte "circle_active"
+app_global_get
+int 2
+==
+assert
+txn Sender
+callsub ismember_1
+assert
+txn Sender
+byte "is_defaulter"
+app_local_get
+int 0
+==
+assert
+callsub iscreator_0
+assert
+txna ApplicationArgs 1
+store 3
+load 3
+byte "is_defaulter"
+app_local_get
+int 1
+==
+assert
+byte "circle_active"
+int 1
+app_global_put
+int 1
+return
+main_l19:
+callsub iscreator_0
+assert
+byte "circle_active"
+app_global_get
+int 1
+==
+assert
+txna ApplicationArgs 1
+store 3
+load 3
+callsub ismember_1
+assert
+load 3
+byte "paid_this_round"
+app_local_get
+int 0
+==
+assert
+callsub canadvanceround_3
+assert
+load 3
+byte "is_defaulter"
+int 1
+app_local_put
+byte "circle_active"
+int 2
+app_global_put
+int 1
+return
+main_l20:
+callsub iscreator_0
+assert
+callsub canadvanceround_3
+assert
+callsub checkallpaid_4
+load 1
+load 0
+<
+bnz main_l24
+byte "current_round"
+byte "current_round"
+app_global_get
+int 1
++
+app_global_put
+byte "round_start_time"
+global LatestTimestamp
+app_global_put
+byte "current_round"
+app_global_get
+byte "total_members"
+app_global_get
+>=
+bnz main_l23
+main_l22:
+int 1
+return
+main_l23:
+byte "circle_active"
+int 3
+app_global_put
+b main_l22
+main_l24:
+byte "circle_active"
+int 2
+app_global_put
+int 1
+return
+main_l25:
+byte "circle_active"
+app_global_get
+int 1
+==
+assert
+callsub iscreator_0
+int 1
+==
+assert
+callsub canadvanceround_3
+assert
+callsub checkallpaid_4
+load 1
+load 0
+==
+assert
+txna ApplicationArgs 1
+store 3
+load 3
+callsub ismember_1
+assert
+load 3
+byte "is_defaulter"
+app_local_get
+int 0
+==
+assert
+load 3
+byte "has_received"
+app_local_get
+int 0
+==
+assert
+byte "weekly_amount"
+app_global_get
+load 0
+*
+store 2
+itxn_begin
+int pay
+itxn_field TypeEnum
+load 3
+itxn_field Receiver
+load 2
+itxn_field Amount
+int 0
+itxn_field Fee
+itxn_submit
+load 3
+byte "has_received"
+int 1
+app_local_put
+int 1
+return
+main_l26:
+byte "circle_active"
+app_global_get
+int 1
+==
+assert
+txn Sender
+callsub ismember_1
+assert
+txn Sender
+byte "is_defaulter"
+app_local_get
+int 0
+==
+assert
+txn Sender
+byte "paid_this_round"
+app_local_get
+int 0
+==
+assert
+callsub isroundactive_2
+assert
+txn GroupIndex
+int 1
+-
+gtxns TypeEnum
+int pay
+==
+assert
+txn GroupIndex
+int 1
+-
+gtxns Receiver
+global CurrentApplicationAddress
+==
+assert
+txn GroupIndex
+int 1
+-
+gtxns Amount
+byte "weekly_amount"
+app_global_get
+==
+assert
+txn GroupIndex
+int 1
+-
+gtxns Sender
+txn Sender
+==
+assert
+txn Sender
+byte "paid_this_round"
+int 1
+app_local_put
+txn Sender
+byte "total_paid"
+txn Sender
+byte "total_paid"
+app_local_get
+byte "weekly_amount"
+app_global_get
++
+app_local_put
+int 1
+return
+main_l27:
+callsub iscreator_0
+assert
+byte "circle_active"
+app_global_get
+int 0
+==
+assert
+byte "total_members"
+app_global_get
+int 3
+>=
+assert
+byte "circle_active"
+int 1
+app_global_put
+byte "current_round"
+int 0
+app_global_put
+byte "round_start_time"
+global LatestTimestamp
+app_global_put
+int 1
+return
+main_l28:
+callsub iscreator_0
+return
+main_l29:
+callsub iscreator_0
+return
+main_l30:
+int 0
+return
+main_l31:
+byte "circle_active"
+app_global_get
+int 0
+==
+assert
+byte "total_members"
+app_global_get
+int 20
+<
+assert
+txn Sender
+byte "is_member"
+int 1
+app_local_put
+txn Sender
+byte "member_index"
+byte "total_members"
+app_global_get
+app_local_put
+txn Sender
+byte "paid_this_round"
+int 0
+app_local_put
+txn Sender
+byte "is_defaulter"
+int 0
+app_local_put
+txn Sender
+byte "total_paid"
+int 0
+app_local_put
+txn Sender
+byte "has_received"
+int 0
+app_local_put
+byte "total_members"
+byte "total_members"
+app_global_get
+int 1
++
+app_global_put
+int 1
+return
+main_l32:
+byte "circle_active"
+int 0
+app_global_put
+byte "current_round"
+int 0
+app_global_put
+byte "weekly_amount"
+txna ApplicationArgs 0
+btoi
+app_global_put
+byte "total_members"
+int 0
+app_global_put
+byte "week_duration"
+int 604800
+app_global_put
+byte "round_start_time"
+int 0
+app_global_put
+byte "creator"
+txn Sender
+app_global_put
+int 1
+return
+
+// is_creator
+iscreator_0:
+proto 0 1
+txn Sender
+byte "creator"
+app_global_get
+==
+retsub
+
+// is_member
+ismember_1:
+proto 1 1
+frame_dig -1
+byte "is_member"
+app_local_get
+retsub
+
+// is_round_active
+isroundactive_2:
+proto 0 1
+byte "circle_active"
+app_global_get
+int 1
+==
+global LatestTimestamp
+byte "round_start_time"
+app_global_get
+>=
+&&
+global LatestTimestamp
+byte "round_start_time"
+app_global_get
+byte "week_duration"
+app_global_get
++
+<
+&&
+retsub
+
+// can_advance_round
+canadvanceround_3:
+proto 0 1
+global LatestTimestamp
+byte "round_start_time"
+app_global_get
+byte "week_duration"
+app_global_get
++
+>=
+retsub
+
+// check_all_paid
+checkallpaid_4:
+proto 0 0
+int 0
+store 5
+int 0
+store 6
+int 0
+store 4
+checkallpaid_4_l1:
+load 4
+byte "total_members"
+app_global_get
+<
+bz checkallpaid_4_l6
+int 0
+byte "is_defaulter"
+app_local_get
+int 0
+==
+bnz checkallpaid_4_l4
+checkallpaid_4_l3:
+load 4
+int 1
++
+store 4
+b checkallpaid_4_l1
+checkallpaid_4_l4:
+load 5
+int 1
++
+store 5
+int 0
+byte "paid_this_round"
+app_local_get
+int 1
+==
+bz checkallpaid_4_l3
+load 6
+int 1
++
+store 6
+b checkallpaid_4_l3
+checkallpaid_4_l6:
+load 5
+store 0
+load 6
+store 1
+retsub
